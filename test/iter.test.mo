@@ -224,6 +224,8 @@ func interleaving(seed : Nat64, prefill : Nat, steps : Nat) : (Nat, Nat) {
   var s0 = buf.start();
   var e0 = buf.end();
   var it = buf.enumerate();
+  // A `values` iterator in lockstep: it must yield the same elements.
+  var vit = buf.values();
   var last : ?Nat = null;
   var yields = 0;
   var rotationsSeen = 0;
@@ -235,8 +237,10 @@ func interleaving(seed : Nat64, prefill : Nat, steps : Nat) : (Nat, Nat) {
     switch (r.natRange(0, 6)) {
       case (0 or 1) {
         // next
+        let v = vit.next();
         switch (it.next()) {
           case (?(i, x)) {
+            assert v == ?x;
             switch (last) { case (?l) assert i > l; case null {} };
             assert i >= mStart and i < e0;
             // No live element is skipped: i is exactly the next index.
@@ -251,6 +255,7 @@ func interleaving(seed : Nat64, prefill : Nat, steps : Nat) : (Nat, Nat) {
             yields += 1;
           };
           case null {
+            assert v == null;
             // null only when nothing is left in [max(last+1, start), e0)
             let next = switch (last) {
               case (?l) Nat.max(l + 1, mStart);
@@ -262,6 +267,7 @@ func interleaving(seed : Nat64, prefill : Nat, steps : Nat) : (Nat, Nat) {
             s0 := buf.start();
             e0 := buf.end();
             it := buf.enumerate();
+            vit := buf.values();
             last := null;
             iterators += 1;
           };

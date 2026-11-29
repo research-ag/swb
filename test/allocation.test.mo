@@ -30,7 +30,8 @@ assert alloc(func() { ignore Prim.Array_init<Nat>(8, 0) }) > 0;
 
 let n = 1_000;
 
-// A window that spans `old` and `new`, so both branches of `at` are used.
+// A window that spans `old` and `new`, so that the measured calls use both
+// branches of `get` (indices below and above `i_new`).
 let buf = SWB.empty<Nat>();
 var k = 0;
 while (k < 2 * n) {
@@ -49,16 +50,19 @@ assert buf.end() > buf.i_new;
 let it = buf.values(); // creating the iterator allocates; not measured
 ignore it.next(); // warm-up
 
+// The window is [500, 3000) and i_new = 2000. After the warm-up the measured
+// calls cover indices 501..2500, crossing from `old` into `new`.
 let bytes = alloc(
   func() {
     var i = 0;
-    while (i < n) {
+    while (i < 2 * n) {
       ignore it.next();
       i += 1;
     };
   }
 );
 assert bytes == 0;
+assert it.next() == ?(2501 - 2000); // the cursor really went past i_new
 
 // `enumerate` allocates one tuple per element: reported, not asserted.
 let en = buf.enumerate();

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added `values(buf)` and `enumerate(buf)`: iterators over the window, oldest first. The range is fixed when the iterator is created; elements deleted before the iterator reaches them are skipped. `values().next()` allocates nothing.
+- Added `values(buf)` and `enumerate(buf)`: iterators over the window, oldest first. The range is fixed when the iterator is created; elements deleted before the iterator reaches them are skipped. `values().next()` allocates nothing beyond the returned option (0 B for non-option element types).
 - Maintenance: pin `wasmtime` 51.0.0 and `pocket-ic` 15.0.0 in `[toolchain]` (needed by the allocation test and `mops bench`).
 
 ## 2.0.1

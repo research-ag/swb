@@ -30,6 +30,14 @@ The data structure was written to use it as a base for sliding window protocols 
 
 ### Interface
 
+- `empty()` creates a buffer. `add(x)` appends and returns the element's absolute index.
+- `get(i)` / `at(i)` read by absolute index (`get` returns `null` outside the window, `at` traps). `put(i, x)` overwrites.
+- `delete(n)` / `deleteTo(i)` delete from the start of the window.
+- `start()`, `end()`, `size()` and `isEmpty()` describe the window `[start, end)`.
+- `values()` / `enumerate()` iterate over the window, oldest first (`enumerate` yields `(index, element)`).
+
+See the [API documentation](https://mops.one/swb/docs/lib) for details.
+
 ## Usage
 
 ### Install with mops
