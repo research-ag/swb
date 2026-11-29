@@ -22,6 +22,7 @@
 
 import Prim "mo:prim";
 import { bitcountLeadingZero = leadingZeros; fromNat = nat32; toNat = nat } "mo:core/Nat32";
+import Types "mo:core/Types";
 import VarArray "mo:core/VarArray";
 
 module {
@@ -304,4 +305,79 @@ module {
 
   /// Returns `true` if the window contains no elements.
   public func isEmpty<X>(self : SlidingWindowBuffer<X>) : Bool = end(self) == start(self);
+
+  /// Returns an iterator over the elements of the window, oldest first.
+  ///
+  /// The range is fixed when the iterator is created: it visits the indices
+  /// `[start(), end())` of that moment, so elements added later are not visited.
+  /// Modifying the buffer while iterating is safe:
+  /// * Elements deleted before the iterator reaches them are skipped.
+  /// * An element overwritten with `put` before the iterator reaches it is
+  ///   returned with its new value.
+  ///
+  /// `next()` is O(1) and allocates nothing beyond the returned option.
+  ///
+  /// Example:
+  /// ```motoko
+  /// import SWB "mo:swb";
+  ///
+  /// let buf = SWB.empty<Text>();
+  /// ignore buf.add("a");
+  /// ignore buf.add("b");
+  /// ignore buf.add("c");
+  /// buf.delete(1);
+  /// let it = buf.values();
+  /// assert it.next() == ?"b";
+  /// assert it.next() == ?"c";
+  /// assert it.next() == null;
+  /// ```
+  public func values<X>(self : SlidingWindowBuffer<X>) : Types.Iter<X> = object {
+    var i = start(self);
+    let e0 = end(self);
+
+    public func next() : ?X {
+      let s = start(self);
+      if (i < s) i := s;
+      if (i >= e0) return null;
+      let x = at(self, i);
+      i += 1;
+      ?x;
+    };
+  };
+
+  /// Returns an iterator over the `(index, element)` pairs of the window,
+  /// oldest first. `index` is the absolute index, as used by `get`, `at` and
+  /// `put`.
+  ///
+  /// It behaves like `values` under modification: the range is fixed when the
+  /// iterator is created, deleted elements are skipped, and overwritten
+  /// elements are returned with their new value. Each pair is a newly
+  /// allocated tuple.
+  ///
+  /// Example:
+  /// ```motoko
+  /// import SWB "mo:swb";
+  ///
+  /// let buf = SWB.empty<Text>();
+  /// ignore buf.add("a");
+  /// ignore buf.add("b");
+  /// buf.delete(1);
+  /// let it = buf.enumerate();
+  /// assert it.next() == ?(1, "b");
+  /// assert it.next() == null;
+  /// ```
+  public func enumerate<X>(self : SlidingWindowBuffer<X>) : Types.Iter<(Nat, X)> = object {
+    var i = start(self);
+    let e0 = end(self);
+
+    public func next() : ?(Nat, X) {
+      let s = start(self);
+      if (i < s) i := s;
+      if (i >= e0) return null;
+      let x = at(self, i);
+      let index = i;
+      i += 1;
+      ?(index, x);
+    };
+  };
 };
