@@ -336,12 +336,18 @@ module {
     let e0 = end(self);
 
     public func next() : ?X {
-      let s = start(self);
-      if (i < s) i := s;
       if (i >= e0) return null;
-      let x = at(self, i);
-      i += 1;
-      ?x;
+      switch (get(self, i)) {
+        case (?x) { i += 1; ?x };
+        case null {
+          // Deleted since the last call: continue at the new start.
+          i := start(self);
+          if (i >= e0) return null;
+          let x = at(self, i);
+          i += 1;
+          ?x;
+        };
+      };
     };
   };
 
@@ -371,10 +377,16 @@ module {
     let e0 = end(self);
 
     public func next() : ?(Nat, X) {
-      let s = start(self);
-      if (i < s) i := s;
       if (i >= e0) return null;
-      let x = at(self, i);
+      let x = switch (get(self, i)) {
+        case (?x) x;
+        case null {
+          // Deleted since the last call: continue at the new start.
+          i := start(self);
+          if (i >= e0) return null;
+          at(self, i);
+        };
+      };
       let index = i;
       i += 1;
       ?(index, x);

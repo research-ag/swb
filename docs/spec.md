@@ -24,10 +24,11 @@ absolute index. This document specifies iteration over the window:
   because of a deletion, and visits each index at most once.
 - **`put` during iteration is visible.** An overwritten element that has
   not been visited yet is returned with its new value.
-- **Per-element cost:** one `start()` (a switch on `old`) plus one
-  `at`-style lookup. That is O(1), with no allocation for `values`. The
-  `start()` call is the expected overhead over a plain `at` loop. A
-  block-walking iterator is deferred (§9).
+- **Per-element cost:** one `get` lookup, which is O(1), with no
+  allocation for `values`. `get` returns `null` exactly when the element
+  was deleted since the last call. Only then does `next` read `start()`.
+  This is cheaper than reading `start()` on every call (§8, measured). A
+  block-walking iterator is deferred (§10).
 
 ## 2. Constants
 
@@ -88,12 +89,18 @@ signature.
 values(self):
   var i = start(self); let e0 = end(self)
   object { next() {
-    let s = start(self); if (i < s) i := s
     if (i >= e0) return null
-    let x = at(self, i); i += 1; ?x } }
+    switch (get(self, i)) {
+      case (?x) { i += 1; ?x }
+      case null {                       // deleted since the last call
+        i := start(self); if (i >= e0) return null
+        let x = at(self, i); i += 1; ?x } } } }
 
 enumerate(self): same, returning ?(i_before, x)
 ```
+
+This is equivalent to the three steps in §3. With `i < e0 ≤ end()`,
+`get(i)` is `null` iff `i < start()`.
 
 ## 6. Worked examples
 
