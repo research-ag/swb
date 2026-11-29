@@ -70,6 +70,15 @@ assert buf.start() == 1;
 assert buf.end() == 3;
 assert buf.size() == 2;
 
+// iterate over the window, oldest first
+for ((i, x) in buf.enumerate()) {
+  assert buf.get(i) == ?x;
+};
+let it = buf.values();
+assert it.next() == ?"b";
+assert it.next() == ?"c";
+assert it.next() == null;
+
 ```
 
 ### Build & test
@@ -87,7 +96,7 @@ To run with a specific version of `moc` you can edit `mops.toml`.
 
 ## Benchmark
 
-Per-operation instruction counts for `add`, `delete`, `get` and `at` (compared to `mo:core/List`) are produced by `mops bench`. See [bench/swb_vs_list.bench.mo](bench/swb_vs_list.bench.mo).
+Per-operation instruction counts for `add`, `delete`, `get`, `at` and iteration with `values` (compared to `mo:core/List`) are produced by `mops bench`. See [bench/swb_vs_list.bench.mo](https://github.com/research-ag/swb/blob/main/bench/swb_vs_list.bench.mo).
 
 ## Development
 

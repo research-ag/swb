@@ -9,8 +9,8 @@ module {
 
     let schema : Bench.Schema = {
       name = "swb vs core/List";
-      description = "Instructions per " # debug_show BATCH # " operations. swb deletes from the start (`delete`); List has no delete-from-start, so the `delete` row uses `List.removeLast` instead.";
-      rows = ["add", "delete", "get", "at"];
+      description = "Instructions per " # debug_show BATCH # " operations. swb deletes from the start (`delete`); List has no delete-from-start, so the `delete` row uses `List.removeLast` instead. `values` creates an iterator and calls `next` " # debug_show BATCH # " times on a " # debug_show PREFILL # "-element buffer; `at loop` reads the same indices with `at`.";
+      rows = ["add", "delete", "get", "at", "values", "at loop"];
       cols = ["swb", "List"];
     };
 
@@ -33,6 +33,17 @@ module {
       ignore SWB.add(swbGet, j);
       List.add(listGet, j);
       j += 1;
+    };
+
+    // Own buffers for the iteration rows: `swbDel`/`listDel` are mutated by
+    // the `delete` row.
+    let swbIter = SWB.empty<Nat>();
+    let listIter = List.empty<Nat>();
+    var m = 0;
+    while (m < PREFILL) {
+      ignore SWB.add(swbIter, m);
+      List.add(listIter, m);
+      m += 1;
     };
 
     let routines : [[() -> ()]] = [
@@ -74,6 +85,28 @@ module {
         func() {
           var k = 0;
           while (k < BATCH) { ignore List.at(listGet, k); k += 1 };
+        },
+      ],
+      [
+        func() {
+          let it = SWB.values(swbIter);
+          var k = 0;
+          while (k < BATCH) { ignore it.next(); k += 1 };
+        },
+        func() {
+          let it = List.values(listIter);
+          var k = 0;
+          while (k < BATCH) { ignore it.next(); k += 1 };
+        },
+      ],
+      [
+        func() {
+          var k = 0;
+          while (k < BATCH) { ignore SWB.at(swbIter, k); k += 1 };
+        },
+        func() {
+          var k = 0;
+          while (k < BATCH) { ignore List.at(listIter, k); k += 1 };
         },
       ],
     ];
