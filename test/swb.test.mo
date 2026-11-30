@@ -201,3 +201,18 @@ do {
   assert buf.at(50) == 9999;
   assert buf.at(120) == 8888;
 };
+
+// Test get with indices that do not fit into Nat32 (must return null, not trap)
+do {
+  let buf = SlidingWindowBuffer.empty<Nat>();
+  assert buf.get(4_294_967_295) == null;
+  assert buf.get(4_294_967_296) == null;
+  for (i in Nat.range(0, 100)) {
+    ignore buf.add(i);
+  };
+  buf.delete(20); // triggers rotation, i_new = 100
+  assert buf.get(4_294_967_296) == null;
+  assert buf.get(4_294_967_396) == null;
+  assert buf.get(2 ** 64) == null;
+  assert buf.get(99) == ?99;
+};

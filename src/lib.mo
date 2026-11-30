@@ -124,6 +124,8 @@ module {
 
     /// Returns the element at the given index, or `null` if the index is out of bounds or the element has been deleted.
     public func getOpt<X>(self : Vector<X>, index : Nat) : ?X {
+      // `locate` converts to Nat32 and would trap on larger indices
+      if (index > 0xFFFF_FFFF) return null;
       let (a, b) = locate(index);
       if (a < self.i_block or self.i_element != 0 and a == self.i_block) {
         self.data_blocks[a][b];
