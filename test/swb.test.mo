@@ -1,5 +1,6 @@
 import SlidingWindowBuffer "../src/lib";
 import Nat "mo:core/Nat";
+import List "mo:core/List";
 
 do {
   let buf = SlidingWindowBuffer.empty<Text>();
@@ -215,4 +216,73 @@ do {
   assert buf.get(4_294_967_396) == null;
   assert buf.get(2 ** 64) == null;
   assert buf.get(99) == ?99;
+};
+
+// Edge cases on an empty buffer
+do {
+  let buf = SlidingWindowBuffer.empty<Nat>();
+  buf.delete(0);
+  buf.deleteTo(0);
+  assert buf.isEmpty();
+  assert buf.start() == 0;
+  assert buf.end() == 0;
+  assert buf.get(0) == null;
+  assert buf.get(1) == null;
+};
+
+// Randomized comparison against a simple model, exercising rotations
+do {
+  var seed = 12345;
+  func rnd(m : Nat) : Nat {
+    seed := (seed * 1103515245 + 12345) % 2147483648;
+    seed % m;
+  };
+  for (_ in Nat.range(0, 5)) {
+    let buf = SlidingWindowBuffer.empty<Nat>();
+    let model = List.empty<?Nat>();
+    var start = 0;
+    func check(i : Nat) {
+      let expected = if (i < model.size()) model.at(i) else null;
+      assert buf.get(i) == expected;
+      switch expected {
+        case (?x) assert buf.at(i) == x;
+        case null {};
+      };
+    };
+    for (_ in Nat.range(0, 2000)) {
+      let end = model.size();
+      let op = rnd(10);
+      if (op < 5) {
+        let v = rnd(1_000_000);
+        assert buf.add(v) == end;
+        model.add(?v);
+      } else if (op < 7) {
+        let n = rnd(end - start + 1);
+        buf.delete(n);
+        for (i in Nat.range(start, start + n)) model.put(i, null);
+        start += n;
+      } else if (op < 8) {
+        let t = rnd(end + 1);
+        buf.deleteTo(t);
+        if (t > start) {
+          for (i in Nat.range(start, t)) model.put(i, null);
+          start := t;
+        };
+      } else if (op < 9 and end > start) {
+        let i = start + rnd(end - start);
+        let v = rnd(1_000_000);
+        buf.put(i, v);
+        model.put(i, ?v);
+      };
+      assert buf.start() == start;
+      assert buf.end() == model.size();
+      assert buf.size() == model.size() - start;
+      assert buf.isEmpty() == (model.size() == start);
+      if (start > 0) check(start - 1);
+      check(start);
+      check(model.size());
+      if (model.size() > 0) check(model.size() - 1);
+      check(rnd(model.size() + 1));
+    };
+  };
 };
