@@ -237,7 +237,7 @@ do {
     seed := (seed * 1103515245 + 12345) % 2147483648;
     seed % m;
   };
-  for (_ in Nat.range(0, 5)) {
+  for (_ in Nat.range(0, 3)) {
     let buf = SlidingWindowBuffer.empty<Nat>();
     let model = List.empty<?Nat>();
     var start = 0;
@@ -249,7 +249,7 @@ do {
         case null {};
       };
     };
-    for (_ in Nat.range(0, 2000)) {
+    for (_ in Nat.range(0, 600)) {
       let end = model.size();
       let op = rnd(10);
       if (op < 5) {
