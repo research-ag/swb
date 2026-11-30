@@ -28,10 +28,10 @@ module {
   // Deletable vector
   //
   // This data structure starts with a small subset of the Vector data structure
-  // from https://mops.one/vector. Only the code for `add`, `getOpt` and `size`
-  // is present here.
+  // from https://mops.one/vector. Only the code for `add`, `getOpt`, `at`, `put`
+  // and `size` is present here.
   //
-  // Then we add a `delete` function which deleted from the beginning. It does
+  // Then we add a `delete` function which deletes from the beginning. It does
   // so not by shrinking the Vector but simply by overwriting the deleted
   // entries with `null`.
   //
@@ -53,7 +53,7 @@ module {
       var start_ = 0;
     };
 
-    /// Returns the total capacity of the vector including deleted elements
+    /// Returns the number of elements ever added, including deleted ones
     public func size<X>(self : Vector<X>) : Nat {
       let d = nat32(self.i_block);
       let i = nat32(self.i_element);
@@ -124,6 +124,8 @@ module {
 
     /// Returns the element at the given index, or `null` if the index is out of bounds or the element has been deleted.
     public func getOpt<X>(self : Vector<X>, index : Nat) : ?X {
+      // `locate` converts to Nat32 and would trap on larger indices
+      if (index > 0xFFFF_FFFF) return null;
       let (a, b) = locate(index);
       if (a < self.i_block or self.i_element != 0 and a == self.i_block) {
         self.data_blocks[a][b];
@@ -210,7 +212,8 @@ module {
     var i_new = 0;
   };
 
-  /// Add an element to the end
+  /// Add an element to the end.
+  /// Returns the absolute index of the added element.
   public func add<X>(self : SlidingWindowBuffer<X>, x : X) : Nat {
     self.new.add(x) + self.i_new;
   };
@@ -221,7 +224,7 @@ module {
     if (i >= self.i_new) {
       self.new.getOpt(i - self.i_new : Nat);
     } else if (i >= self.i_old) {
-      let ?vec = self.old else Prim.trap("old is null in Buffer");
+      let ?vec = self.old else Prim.trap("old is null in SlidingWindowBuffer.get");
       vec.getOpt(i - self.i_old : Nat);
     } else null;
   };
@@ -268,6 +271,8 @@ module {
   public func delete<X>(self : SlidingWindowBuffer<X>, n : Nat) = deleteTo(self, start(self) + n);
 
   /// Delete elements from the beginning to the given end position (exclusive).
+  /// If `end_ <= start()` then nothing gets deleted.
+  /// Traps if `end_ > end()`.
   public func deleteTo<X>(self : SlidingWindowBuffer<X>, end_ : Nat) {
     if (end_ > end(self)) Prim.trap("index out of bounds in SlidingWindowBuffer.deleteTo");
     if (end_ >= self.i_new) {

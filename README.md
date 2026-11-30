@@ -14,8 +14,6 @@ Instead, they remain unchanged which makes the data structure a sliding window i
 ### Links
 
 The package is published on [MOPS](https://mops.one/swb) and [GitHub](https://github.com/research-ag/swb).
-Please refer to the README on GitHub where it renders properly with formulas and tables.
-
 The API documentation can be found [here](https://mops.one/swb/docs/lib) on Mops.
 
 For updates, help, questions, feedback and other requests related to this package join us on:
@@ -29,6 +27,22 @@ For updates, help, questions, feedback and other requests related to this packag
 The data structure was written to use it as a base for sliding window protocols for inter-canister communication.
 
 ### Interface
+
+All functions take the buffer as first argument and support dot-notation.
+
+| Function                              | Description                                                         |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| `empty<X>() : SlidingWindowBuffer<X>` | Create a new empty buffer                                           |
+| `add(x) : Nat`                        | Append `x` at the end, return its absolute index                    |
+| `get(i) : ?X`                         | Element at absolute index `i`, `null` if outside the window         |
+| `at(i) : X`                           | Like `get` but traps if `i` is outside the window                   |
+| `put(i, x)`                           | Overwrite element at `i`, traps if `i` is outside the window        |
+| `delete(n)`                           | Delete `n` elements from the start, traps if fewer are available    |
+| `deleteTo(i)`                         | Delete all elements before index `i`, traps if `i > end()`          |
+| `start() : Nat`                       | Index of the first element in the window                            |
+| `end() : Nat`                         | Index of the next element to be added (= total number of additions) |
+| `size() : Nat`                        | Number of elements in the window (`end() - start()`)                |
+| `isEmpty() : Bool`                    | Whether the window is empty                                         |
 
 ## Usage
 
